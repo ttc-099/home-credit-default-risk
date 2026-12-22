@@ -1,0 +1,24 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Playwright and Node
+node_modules/
+test-results/
+playwright-report/
+
+# Competition data and regenerable training caches
+input/
+preds/
+*.pkl
+oof_cache.json
+y_gate.npy

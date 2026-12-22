@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Default Risk Portfolio Analytics</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--border);padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:700;font-size:15px;padding:0 10px 14px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.brand .s{display:block;font-weight:400;font-size:11px;color:var(--dim);margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:block;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--dim);font-size:13.5px;line-height:1.4;text-align:left}
+.nav button:hover{background:var(--panel2);color:var(--txt)}
+.nav button.on{background:var(--panel2);color:var(--acc);font-weight:600}
+.nav .sep{margin:10px 10px 4px;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+main{padding:26px 30px;max-width:1000px;min-width:0;width:100%;margin:0 auto}
+.headrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:21px}
+.sub{color:var(--dim);font-size:13px;margin:2px 0 12px}
+.modebtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 6px 4px 14px;border:1px solid var(--ctrl);border-radius:20px;background:none;color:var(--txt);font-size:12.5px;white-space:nowrap}
+.modebtn:hover{border-color:var(--dim)}
+.modebtn .knob{background:var(--panel2);border:1px solid var(--ctrl);border-radius:12px;padding:2px 10px;font-weight:600;color:var(--acc)}
+.modebtn[aria-pressed=true] .knob{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+section{display:none}
+section.on{display:block;animation:fade .18s}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+.row{display:grid;gap:16px;margin-bottom:16px}
+.row.c2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.plain{font-size:15px;line-height:1.6}
+.selrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.selrow button{min-height:36px;border:1px solid var(--ctrl);border-radius:16px;padding:4px 14px;background:none;color:var(--dim);font-size:12.5px}
+.selrow button:hover{color:var(--txt)}
+.selrow button.on{color:var(--acc);border-color:var(--acc);background:rgba(88,166,255,.08)}
+footer span{overflow-wrap:anywhere}
+@media(max-width:860px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+  .nav{flex-direction:row;flex-wrap:wrap}
+  .nav .sep{display:none}
+  .nav button{width:auto;min-height:44px}
+  main{padding:18px 14px}
+  .modebtn,.selrow button{min-height:44px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="brand">Client Default Risk<span class="s">Portfolio Analytics</span></div>
+  <nav class="nav" id="nav" aria-label="Dashboard sections">
+    <button type="button" data-s="ov">Overview</button>
+    <button type="button" data-s="mq">Model Quality</button>
+    <div class="sep">Portfolio</div>
+    <button type="button" data-s="sg">Segments</button>
+    <button type="button" data-s="dr">Risk Drivers</button>
+    <div class="sep">Decision Support</div>
+    <button type="button" data-s="ap">Approval Policy</button>
+  </nav>
+</aside>
+<main>
+  <div class="headrow">
+    <h1 id="title">Overview</h1>
+    <button class="modebtn" id="modebtn" type="button" aria-pressed="false">Simple view <span class="knob" id="knob">Off</span></button>
+  </div>
+  <div class="sub" id="subtitle">Retail lending portfolio, scored by the production gradient-boosted ensemble</div>
+  <p class="note" id="simplenote" hidden>Charts are shown with the Simple view switched off.</p>
+  <div id="state" class="state" role="status" aria-live="polite">Loading the latest figures</div>
+
+  <section id="ov">
+    <div class="cards" id="cards"></div>
+    <div class="row"><div class="panel tech"><h2 id="h_scores">Risk score separation</h2><img class="chart" src="assets/scores.png" alt="Risk score distributions for repaid and defaulted loans. Repaid loans peak at a score near 0.02 and defaulted loans near 0.07, and the two groups overlap widely."></div></div>
+  </section>
+
+  <section id="mq">
+    <div class="cards" id="mqcards"></div>
+    <div class="panel plain" id="mqplain" style="display:none;margin-bottom:16px"></div>
+    <div class="row c2" id="mq_charts">
+      <div class="panel tech"><h2 id="h_calib">Calibration by decile</h2><img class="chart" src="assets/calib.png" alt="Calibration by decile. Observed default rate against predicted default rate for ten deciles, with every point close to the diagonal of perfect calibration."></div>
+      <div class="panel tech"><h2 id="h_roc">Discrimination</h2><img class="chart" src="assets/roc.png" alt="ROC curve of the model, drawn well above the diagonal that marks a random score."></div>
+    </div>
+    <div class="panel" id="mq_table"><h2 id="h_caltab">Calibration detail</h2><div class="twrap"><table id="caltab" aria-labelledby="h_caltab"></table></div></div>
+  </section>
+
+  <section id="sg">
+    <div class="selrow" id="segbtns" role="group" aria-label="Segment"></div>
+    <div class="row c2">
+      <div class="panel"><h2 id="segtitle">Age band</h2><div class="twrap"><table id="segtab" aria-labelledby="segtitle"></table></div></div>
+      <div class="panel tech"><h2 id="h_ext">Default rate by external reference score</h2><img class="chart" src="assets/ext1.png" alt="Default rate by decile of the external reference score 1, falling steadily from the lowest decile to the highest."><p class="note" id="extnote"></p></div>
+    </div>
+    <div class="panel tech"><h2 id="h_agesnap">Age and income snapshot</h2><img class="chart" src="assets/segments.png" alt="Default rate by age band falls from the youngest group to the oldest. Default rate by income band is flat across the four lower bands and lowest in the top band."></div>
+  </section>
+
+  <section id="dr">
+    <div class="row c2">
+      <div class="panel tech"><h2 id="h_dr">Ranked drivers</h2><img class="chart" src="assets/drivers.png" alt="Twelve ranked drivers. The three external credit scores have the strongest association with default, followed by age and employment length."></div>
+      <div class="panel"><h2 id="h_drdet">Detail</h2><div class="twrap"><table id="drtab" aria-labelledby="h_drdet"></table></div></div>
+    </div>
+  </section>
+
+  <section id="ap">
+    <div class="cards" id="apcards"></div>
+    <div class="panel"><h2 id="h_cut">Cutoff scenarios</h2><div class="twrap"><table id="cut" aria-labelledby="h_cut"></table></div></div>
+  </section>
+
+  <footer><span id="stamp"></span><span>internal use only</span><a href="hunt.html">model-development log</a></footer>
+</main>
+</div>
+
+<script>
+const SEGNAMES = {age_band:'Age band', income_band:'Income band', education:'Education', contract:'Contract type', family:'Family status', occupation:'Occupation'};
+const SEGPLAIN = {age_band:'Age group', income_band:'Income group', education:'Education', contract:'Loan type', family:'Family situation', occupation:'Job type'};
+const NAVLBL = {ov:['Overview','The big picture'], mq:['Model Quality','How good is the score?'], sg:['Segments','Who misses payments more?'], dr:['Risk Drivers','What pushes risk up?'], ap:['Approval Policy','What if we approve only safer applications?']};
+const SECTIONS = Object.keys(NAVLBL);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Math.round(v).toLocaleString('en-US');
+const pct = v => (v*100).toFixed(2)+'%';
+// a rate of zero has no "1 in N" form, so it gets words instead of Infinity
+const oneIn = v => v > 0 ? '1 in ' + Math.max(2, Math.round(1/v)) : 'none recorded';
+const gapPoints = cal => Math.ceil(Math.max(...cal.pred.map((p,i)=>Math.abs(cal.obs[i]-p)))*1000)/10;
+
+let MODE = 'analyst';
+try { if (localStorage.getItem('mode') === 'simple') MODE = 'simple'; } catch (e) {}
+let DATA = null;
+let SEGKEY = 'age_band';
+
+async function load(){
+  const r = await fetch('assets/stats.json?t='+Date.now());
+  if(!r.ok) throw new Error('stats.json answered HTTP '+r.status);
+  const d = await r.json();
+  if(!d || typeof d !== 'object') throw new Error('stats.json is not an object');
+  for(const k of ['portfolio','model','segments','calibration','cutoffs','drivers','generated_utc']){
+    if(!(k in d)) throw new Error('stats.json has no '+k);
+  }
+  return d;
+}
+
+function currentKey(){ const k = location.hash.slice(1); return SECTIONS.includes(k) ? k : 'ov'; }
+
+function show(key, push){
+  if(!SECTIONS.includes(key)) key = 'ov';
+  document.querySelectorAll('#nav button').forEach(b=>{
+    const on = b.dataset.s === key;
+    b.classList.toggle('on', on);
+    if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on', s.id === key));
+  $('title').textContent = NAVLBL[key][MODE==='simple'?1:0];
+  if(push && location.hash !== '#'+key){
+    try { history.pushState(null, '', '#'+key); } catch(e) { location.hash = key; }
+  }
+  window.scrollTo(0,0);
+}
+
+$('nav').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b || !DATA) return;
+  show(b.dataset.s, true);
+});
+const onUrlChange = ()=>{ if(DATA) show(currentKey(), false); };
+window.addEventListener('popstate', onUrlChange);
+window.addEventListener('hashchange', onUrlChange);
+
+$('modebtn').addEventListener('click', ()=>{
+  MODE = MODE==='simple'?'analyst':'simple';
+  try { localStorage.setItem('mode', MODE); } catch(e) {}
+  render();
+});
+
+// bound once. render() only redraws the buttons and keeps the chosen segment
+$('segbtns').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  SEGKEY = b.dataset.k;
+  paintSegBtns();
+  seg(SEGKEY);
+});
+
+function paintSegBtns(){
+  document.querySelectorAll('#segbtns button').forEach(x=>{
+    const on = x.dataset.k === SEGKEY;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function card(k,v,cls,s){return `<div class="card"><div class="k">${esc(k)}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||''}</div></div>`}
+
+function render(){
+  if(!DATA) return;
+  const simple = MODE==='simple';
+  const s=DATA, p=s.portfolio, m=s.model, cal=s.calibration;
+  $('modebtn').setAttribute('aria-pressed', simple ? 'true' : 'false');
+  $('knob').textContent = simple ? 'On' : 'Off';
+  $('subtitle').textContent = simple
+    ? 'A plain-language look at who repays their loans and who does not'
+    : 'Retail lending portfolio, scored by the production gradient-boosted ensemble';
+  $('simplenote').hidden = !simple;
+  document.querySelectorAll('.tech').forEach(el=>el.hidden = simple);
+  document.querySelectorAll('#nav button').forEach(b=>b.textContent=NAVLBL[b.dataset.s][simple?1:0]);
+  const on=[...document.querySelectorAll('#nav button')].find(b=>b.classList.contains('on'));
+  if(on) $('title').textContent=NAVLBL[on.dataset.s][simple?1:0];
+
+  const aucPct = (m.auc*100).toFixed(0)+'%';
+  const gapPts = gapPoints(cal).toFixed(1);
+  const pairsRight = 'share of repaid and defaulted pairs that the score ranks in the right order';
+  $('cards').innerHTML = simple
+    ? card('People in this study', num(p.clients), '', 'past loan applications')
+      + card('Loans not repaid', oneIn(p.default_rate), 'bad', pct(p.default_rate)+' of all loans')
+      + card('Score accuracy', aucPct, 'good', pairsRight)
+      + card('Typical loan size', num(p.avg_credit), '', 'amounts in dataset currency units, average income '+num(p.avg_income))
+      + card('Typical borrower', p.median_age+' years old', '', 'half of the people are younger')
+    : card('Clients', num(p.clients), '', 'retail loan applications')
+      + card('Observed default rate', pct(p.default_rate), 'bad', '1 in '+(1/p.default_rate).toFixed(1)+' clients')
+      + card('Model AUC', m.auc.toFixed(4), 'acc', 'Gini '+m.gini.toFixed(3)+', KS '+m.ks.toFixed(3))
+      + card('Average loan size', num(p.avg_credit), '', 'amounts in dataset currency units, mean income '+num(p.avg_income))
+      + card('Median age', p.median_age+' years', '', 'half of the applicants are younger');
+  $('h_scores').textContent = simple ? 'Higher score, more missed payments' : 'Risk score separation';
+
+  $('mqcards').innerHTML = simple
+    ? card('Ranking ability', aucPct, 'good', pairsRight)
+      + card('Prediction honesty', gapPts+' points', 'good', 'largest gap between predicted and observed default rates across the ten risk groups')
+    : card('AUC (out-of-fold)', m.auc.toFixed(4), 'acc', pairsRight)
+      + card('Gini', m.gini.toFixed(3), 'gold', 'twice the AUC minus 1')
+      + card('KS statistic', m.ks.toFixed(3), 'good', 'largest gap between the cumulative score distributions of repaid and defaulted loans');
+  $('mq_charts').style.display = simple?'none':'';
+  $('mq_table').style.display = simple?'none':'';
+  $('mqplain').style.display = simple?'':'none';
+  if(simple){
+    $('mqplain').innerHTML =
+      `If the model gives 100 people a ${Math.round(cal.pred[9]*100)}% chance of missing a payment, about ${Math.round(cal.obs[9]*100)} of them miss one. Across the ten risk groups the observed count stays within ${gapPts} points of the prediction, so the model is neither over- nor under-confident.`;
+  } else {
+    $('caltab').innerHTML =
+      '<tr><th scope="col">Score decile</th><th scope="col">Predicted default rate</th><th scope="col">Observed default rate</th><th scope="col">Observed minus predicted</th></tr>' +
+      cal.pred.map((pv,i)=>{const ov=cal.obs[i];const gap=(ov-pv)*100;return `<tr><td class="mono">D${i+1}</td><td class="mono">${pct(pv)}</td><td class="mono">${pct(ov)}</td><td class="mono">${gap>=0?'+':''}${gap.toFixed(2)}pp</td></tr>`;}).join('');
+  }
+
+  const names = simple?SEGPLAIN:SEGNAMES;
+  const keys=Object.keys(SEGNAMES);
+  if(!keys.includes(SEGKEY)) SEGKEY = keys[0];
+  $('segbtns').innerHTML = keys.map(k=>`<button type="button" data-k="${k}">${esc(names[k])}</button>`).join('');
+  paintSegBtns();
+  $('h_ext').textContent = simple?'Outside credit ratings tell much of the story':'Default rate by external reference score';
+  $('h_agesnap').textContent = simple?'Older and higher-income borrowers miss payments less often':'Age and income snapshot';
+  const ext = s.segments.ext1_decile;
+  if(ext && Array.isArray(ext.n)){
+    const total = ext.n.reduce((a,b)=>a+b,0);
+    $('extnote').textContent = `${num(total)} clients have a recorded external score 1, that is ${(total/p.clients*100).toFixed(1)}% of the portfolio.`;
+  } else { $('extnote').textContent = ''; }
+  seg(SEGKEY);
+
+  $('h_dr').textContent = simple?'The biggest warning signs':'Ranked drivers';
+  $('h_drdet').textContent = simple?'In order':'Detail';
+  $('drtab').innerHTML = simple
+    ? '<tr><th scope="col">#</th><th scope="col">Warning sign</th></tr>'+s.drivers.map((d,i)=>`<tr><td class="mono">${i+1}</td><td>${esc(plainDriver(d.feature))}</td></tr>`).join('')
+    : '<tr><th scope="col">#</th><th scope="col">Feature</th><th scope="col">Association with default</th></tr>'+s.drivers.map((d,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${esc(d.feature)}</td><td class="mono">${d.corr.toFixed(3)}</td></tr>`).join('');
+
+  const best=s.cutoffs.reduce((a,b)=>b.default_among_approved<a.default_among_approved?b:a);
+  $('apcards').innerHTML = simple
+    ? card('Approving everyone', oneIn(p.default_rate),'bad','of approved applicants miss a payment')
+      + card('Safest filter shown', oneIn(best.default_among_approved),'good','of approved applicants miss a payment')
+      + card('Problems avoided',(best.defaults_avoided_pct*100).toFixed(0)+'%','gold','of defaults removed by approving only the safest '+(best.approve*100).toFixed(0)+'%')
+    : card('Portfolio baseline', pct(p.default_rate),'bad','approving everyone')
+      + card('Tightest cutoff shown', pct(best.default_among_approved),'good','approving the '+(best.approve*100).toFixed(1)+'% safest applications')
+      + card('Defaults avoidable', (best.defaults_avoided_pct*100).toFixed(0)+'%','gold','compared with approving everyone');
+  $('h_cut').textContent = simple?'What happens with each filter':'Cutoff scenarios';
+  $('cut').innerHTML = simple
+    ? '<tr><th scope="col">Approve the safest</th><th scope="col">People approved</th><th scope="col">Misses a payment</th></tr>'+
+      s.cutoffs.map(c=>`<tr class="${c===best?'hl':''}"><td class="mono">top ${(c.approve*100).toFixed(0)}%</td><td class="mono">${num(c.approve*p.clients)}</td><td class="mono">${oneIn(c.default_among_approved)}</td></tr>`).join('')
+    : '<tr><th scope="col">Approve below</th><th scope="col">Approval rate</th><th scope="col">Default rate (approved)</th><th scope="col">Defaults avoided</th></tr>'+
+      s.cutoffs.map(c=>`<tr class="${c===best?'hl':''}"><td class="mono">${(c.cutoff*100).toFixed(0)}% score</td><td class="mono">${(c.approve*100).toFixed(1)}%</td><td class="mono">${pct(c.default_among_approved)}</td><td class="mono up">${(c.defaults_avoided_pct*100).toFixed(0)}%</td></tr>`).join('');
+
+  $('stamp').textContent='data as of '+s.generated_utc;
+}
+
+// every feature in stats.json drivers gets a plain name. unmapped ones fall back to
+// a readable form rather than a lowercased column name
+const DRIVER_PLAIN = {
+  EXT_SOURCE_2:'Low outside credit rating 2', EXT_SOURCE_3:'Low outside credit rating 3', EXT_SOURCE_1:'Low outside credit rating 1',
+  DAYS_BIRTH:'Being younger', DAYS_EMPLOYED:'Shorter time in the job', DAYS_ID_PUBLISH:'Recently renewed ID',
+  REGION_POPULATION_RELATIVE:'Living in a less crowded area', DAYS_LAST_PHONE_CHANGE:'Recently changed phone',
+  AMT_CREDIT:'Loan size', AMT_INCOME_TOTAL:'Income level', AMT_ANNUITY:'Yearly payment size',
+  OWN_CAR_AGE:'Older car', HOUR_APPR_PROCESS_START:'Application time of day',
+  REGION_RATING_CLIENT:'Home region with a worse rating', FLAG_EMP_PHONE:'Work phone number supplied',
+  AMT_GOODS_PRICE:'Price of the goods financed', DAYS_REGISTRATION:'Recently changed registration',
+};
+function plainDriver(f){
+  return DRIVER_PLAIN[f] || String(f).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+}
+
+function seg(k){
+  if(!DATA || !DATA.segments[k]) return;
+  const simple = MODE==='simple';
+  const p=DATA.portfolio;
+  const d=DATA.segments[k];
+  $('segtitle').textContent=(simple?SEGPLAIN:SEGNAMES)[k];
+  $('segtab').innerHTML = simple
+    ? '<tr><th scope="col">Group</th><th scope="col">Misses payment</th><th scope="col">vs everyone</th></tr>'+
+      d.labels.map((l,i)=>{const diff=d.rate[i]-p.default_rate;
+      return `<tr><td>${esc(l)}</td><td class="mono">${oneIn(d.rate[i])}</td><td class="mono" style="color:var(--${diff>0?'bad':'good'})">${diff>0?'riskier':'safer'}</td></tr>`;}).join('')
+    : '<tr><th scope="col">Segment</th><th scope="col">Default rate</th><th scope="col">Clients</th><th scope="col">vs portfolio</th></tr>'+
+      d.labels.map((l,i)=>{const diff=d.rate[i]-p.default_rate;const cls=diff>0?'bad':'good';
+      return `<tr><td>${esc(l)}</td><td class="mono">${pct(d.rate[i])}</td><td class="mono">${d.n[i].toLocaleString('en-US')}</td><td class="mono" style="color:var(--${cls})">${diff>=0?'+':''}${(diff*100).toFixed(1)}pp</td></tr>`;}).join('');
+}
+
+async function boot(){
+  const st = $('state');
+  st.hidden = false; st.className = 'state'; st.textContent = 'Loading the latest figures';
+  try {
+    DATA = await load();
+  } catch(err) {
+    st.className = 'state err';
+    st.innerHTML = `<p>The figures could not be loaded, ${esc(err && err.message ? err.message : err)}. The rest of this page needs assets/stats.json.</p><button type="button" id="retry">Try again</button>`;
+    $('retry').addEventListener('click', boot);
+    return;
+  }
+  st.hidden = true; st.textContent = '';
+  render();
+  show(currentKey(), false);
+}
+boot();
+</script>
+</body>
+</html>

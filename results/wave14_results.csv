@@ -1,0 +1,2 @@
+name,honest,delta,verdict,note,mins
+sym_top3,0.77327,-2e-05,drop,"top3: ['(age_at_id_issue - renewal_lag)', '(((ext2_resid + days_phone_change) * annuity_income) - renewal_lag)', '(ext2_pred - ext_std)']",39.7

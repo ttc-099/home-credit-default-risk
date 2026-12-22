@@ -1,0 +1,3 @@
+name,solo_auc,honest,delta,verdict,note,mins
+raw_restack,0.77081,0.77329,0.0,drop,shallow LGBM on 13 member OOFs + 8 raw cols,1.1
+fold10_member,0.77102,0.77317,-0.00012,drop,"QUICK config, 10-fold seed-2025 lineage",6.8

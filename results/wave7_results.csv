@@ -1,0 +1,9 @@
+name,solo_auc,honest,delta,verdict,note,mins
+twin_base_avg,,0.77408,0.00079,KEEP,"5462 rows in twin groups, strength 1.0",0.8
+twin_base_half,,0.77401,0.00072,KEEP,"5462 rows in twin groups, strength 0.5",0.8
+twin_phone_avg,,0.77395,0.00066,KEEP,"3148 rows in twin groups, strength 1.0",0.8
+twin_phone_half,,0.77378,0.00049,KEEP,"3148 rows in twin groups, strength 0.5",0.8
+dart_member,0.76309,0.77328,-1e-05,drop,"dart, 800 trees fixed",6.8
+midepth1,0.77054,0.77329,0.0,drop,max_interaction_depth 1,10.9
+midepth2,0.77054,0.77329,0.0,drop,max_interaction_depth 2,16.6
+hgb_member,0.7613,0.77328,-1e-05,drop,sklearn hgb with native categoricals,17.5

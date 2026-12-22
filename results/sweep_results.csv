@@ -1,0 +1,10 @@
+name,solo_auc,honest,delta,verdict,note,mins
+knn400,0.71273,0.77329,0.0,drop,k=400,1.1
+key_car,0.77022,0.77329,0.0,drop,,4.4
+key_occ,0.77044,0.77328,-1e-05,drop,,7.5
+key_phone_car,0.77047,0.77328,-1e-05,drop,,10.7
+enet_C03,0.76625,0.71545,-0.05784,drop,elasticnet C=0.03 l1r=0.5,10.9
+enet_C01,0.76608,0.70407,-0.06922,drop,elasticnet C=0.1 l1r=0.5,21.6
+ridge_C1,0.76597,0.70279,-0.0705,drop,l2 C=1.0,27.5
+lasso_C003,0.76648,0.72085,-0.05244,drop,l1 C=0.03,37.2
+rf_leaf20,0.75653,0.77254,-0.00075,drop,,47.5

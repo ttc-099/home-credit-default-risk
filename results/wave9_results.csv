@@ -1,0 +1,8 @@
+name,honest,delta,vs_best,verdict,note,mins
+denoise_r0.35,0.7744,0.00111,-7e-05,drop,member denoise base key r=0.35,0.7
+denoise_r0.5,0.77456,0.00127,9e-05,drop,member denoise base key r=0.5,1.1
+denoise_r0.65,0.77444,0.00115,-3e-05,drop,member denoise base key r=0.65,1.4
+denoise_r0.8,0.77409,0.0008,-0.00038,drop,member denoise base key r=0.8,1.7
+denoise_probspace,0.77415,0.00086,-0.00032,drop,prob-space mean r=0.5,2.1
+denoise_base_kids,0.7744,0.00111,-7e-05,drop,base+kids graph r=0.5,2.4
+denoise_seq_bk,0.77453,0.00124,6e-05,drop,base r=.5 then kids r=.3,2.8

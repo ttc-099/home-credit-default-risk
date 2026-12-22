@@ -1,0 +1,7 @@
+name,solo_auc,honest,delta,verdict,note,mins
+tabpfn2_member,0.7434,0.7733,1e-05,drop,"TabPFN ensemble-of-2, lean ckpt",285.1
+tabpfn2_member,0.7434,0.7733,1e-05,drop,"TabPFN ensemble-of-2, lean ckpt",25.9
+flamlcfg_lgbm,0.76544,0.77328,-1e-05,drop,full member from FLAML lgbm config,27.1
+flamlcfg_xgboost,0.76342,0.77329,-0.0,drop,full member from FLAML xgboost config,31.7
+flamlcfg_catboost,0.7683,0.77333,4e-05,drop,full member from FLAML catboost config,38.0
+tabpfn2_member,0.7434,0.7733,1e-05,drop,"TabPFN ensemble-of-2, lean ckpt",38.4

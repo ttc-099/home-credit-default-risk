@@ -1,0 +1,61 @@
+{
+  "run": "ml-leaks v1",
+  "target": "lightgbm (wave22 config), single model, seed 31",
+  "target_auc_on_nonmembers": 0.7596782453737851,
+  "data": {
+    "train_rows": 171202,
+    "test_rows": 61500,
+    "features": 115,
+    "members": 102721,
+    "nonmembers_eval": 20000
+  },
+  "seed": 42,
+  "method": "Salem et al., ML-Leaks (NDSS 2019): shadow training + threshold",
+  "threshold_conf_pred": {
+    "shadow_auc": 0.5002553324777083,
+    "threshold": 0.9123394417690908,
+    "auc": 0.5015860424999999,
+    "acc": 0.5,
+    "tpr_at_fpr_001": 0.01005,
+    "tpr_at_fpr_10": 0.1014,
+    "advantage": 0.0020999999999999908,
+    "n": 40000
+  },
+  "threshold_conf_true": {
+    "shadow_auc": 0.5016687998486746,
+    "threshold": 0.9123394417690908,
+    "auc": 0.5064508025000001,
+    "acc": 0.49935,
+    "tpr_at_fpr_001": 0.01015,
+    "tpr_at_fpr_10": 0.10275,
+    "advantage": 0.009299999999999975,
+    "n": 40000
+  },
+  "attack_model_label_known": {
+    "shadow_auc": 0.5016687998486746,
+    "auc": 0.5064508025000001,
+    "acc": 0.5041,
+    "tpr_at_fpr_001": 0.01015,
+    "tpr_at_fpr_10": 0.10275,
+    "advantage": 0.009299999999999975,
+    "n": 40000
+  },
+  "attack_model_label_free": {
+    "shadow_auc": 0.49974466752229185,
+    "auc": 0.4984139575,
+    "acc": 0.498075,
+    "tpr_at_fpr_001": 0.00925,
+    "tpr_at_fpr_10": 0.0993,
+    "advantage": -0.0024500000000000077,
+    "n": 40000
+  },
+  "attack_model_label_free_vs_test": {
+    "auc": 0.47273019674796746,
+    "acc": 0.47042364532019704,
+    "tpr_at_fpr_001": 0.0064,
+    "tpr_at_fpr_10": 0.076,
+    "advantage": -0.03854999999999997,
+    "n": 50750
+  },
+  "elapsed_s": 38.3
+}

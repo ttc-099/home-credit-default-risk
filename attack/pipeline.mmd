@@ -1,0 +1,23 @@
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "primaryTextColor": "#111111", "textColor": "#111111", "lineColor": "#555555", "edgeLabelBackground": "#ffffff", "clusterBkg": "#fff8e1", "clusterBorder": "#c9a227"}}}%%
+flowchart TD
+    TR["train.csv<br/>171,202 rows"] --> SPLIT["3-way split, seed 42"]
+    TE["test.csv<br/>61,500 rows"] --> SHB
+
+    SPLIT -->|"60% members<br/>102,721 rows"| TGT["TARGET<br/>tuned LightGBM, wave22 config<br/>solo AUC 0.76"]
+    SPLIT -->|"20% eval pool<br/>non-members"| JUDGE
+    SPLIT -->|"20% shadow pool"| SHA
+
+    subgraph SHADOWS["4 shadow LightGBMs, same config"]
+        SHA["S1 / S2 trained on train halves"]
+        SHB["S3 / S4 trained on test halves<br/>(pseudo-labels from target)"]
+        SHA --> PAIRS
+        SHB --> PAIRS
+        PAIRS["attack training set, 129,982 rows<br/>shadow member preds = label 1<br/>holdout preds = label 0"]
+    end
+
+    PAIRS --> ATK["ATTACK MODELS<br/>1. confidence threshold<br/>2. logistic on true-class confidence<br/>3. logistic on predicted-class confidence"]
+    TGT -->|"probability outputs"| JUDGE["SCORE against ground truth<br/>20k members vs 20k non-members"]
+    ATK --> JUDGE
+
+    JUDGE --> V["VERDICT<br/>attack AUC 0.50 = pure chance<br/>tuned model leaks nothing measurable"]
+    JUDGE -.->|"same attack on overfit twin"| C["CONTROL<br/>AUC 0.647, advantage 0.25<br/>detector works, regularization is the defense"]

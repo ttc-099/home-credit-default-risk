@@ -1,0 +1,12 @@
+{
+  "name": "home-credit-default-risk-tests",
+  "private": true,
+  "description": "Playwright checks for the GitHub Pages dashboard and the model-development log",
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
