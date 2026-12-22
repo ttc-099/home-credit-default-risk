@@ -1,0 +1,6 @@
+name,solo_auc,honest,delta,verdict,note,mins
+quantile_ext,0.77041,0.77329,-0.0,drop,p10/p50/p90 rebuilds + spreads,11.7
+te_family,0.76954,0.77327,-2e-05,drop,5 smoothed TEs + interaction,14.7
+label_spread,1.0,1.0,0.22671,LEAK,"FALSE KEEP: person_spread incl self (singletons=y) + knn30 incl self -> target leak, solo 0.9999999; quarantined preds/LEAK_*",17.9
+pseudo_base,0.76959,0.77328,-1e-05,drop,16836 pseudo rows on base recipe,21.3
+adv_check,,0.51906,-0.25423,report,train-vs-test separability (0.5 = no drift),21.4

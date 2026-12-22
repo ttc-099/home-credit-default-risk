@@ -1,0 +1,4 @@
+name,solo_auc,honest,delta,verdict,note,mins
+cross_top50,0.77003,0.77329,-0.0,drop,"50 crossings, best uni-auc 0.2293",3.6
+cross_top100,0.76953,0.77328,-1e-05,drop,"100 crossings, best uni-auc 0.2293",5.8
+cross_prod50,0.77026,0.77329,-0.0,drop,"50 crossings, best uni-auc 0.2293",7.8

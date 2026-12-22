@@ -1,0 +1,6 @@
+name,solo_auc,honest,delta,verdict,note,mins
+seg_interact,0.76967,0.77329,-0.0,drop,weak-segment flags + interactions,3.4
+seg_specialist,0.76123,0.7733,1e-05,drop,trained on 62701 weak rows only,4.2
+twin_weight,0.76971,0.77328,-1e-05,drop,twin-disagree rows downweighted 0.5,7.3
+goss_member,0.76944,0.77328,-1e-05,drop,goss (subsample removed),9.8
+extratrees_member,0.77024,0.77329,-0.0,drop,extra_trees splits,13.8

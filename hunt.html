@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Development Log</title>
+<link rel="stylesheet" href="assets/common.css">
+<script src="assets/chart.umd.min.js"></script>
+<style>
+body{padding:24px;max-width:1200px;margin:0 auto}
+.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px}
+h1{margin-bottom:2px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:16px}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.chart{height:340px;position:relative}
+.chart.tall{height:400px}
+#top td:nth-child(2){font-family:ui-monospace,monospace}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{padding:14px}}
+</style>
+</head>
+<body>
+<a class="back" href="index.html">Back to portfolio analytics</a>
+<h1>Model Development Log</h1>
+<div class="sub" id="subtitle">Home Credit default risk campaign, scored by ROC-AUC</div>
+
+<div id="state" class="state" role="status" aria-live="polite">Loading the development log</div>
+
+<div class="cards" id="cards"></div>
+<p class="note" id="snapnote"></p>
+
+<div class="grid">
+  <div class="panel"><h2 id="h_lb">Leaderboard draws</h2><div class="chart"><canvas id="lb" role="img" aria-label="Leaderboard draws"></canvas></div><p class="note" id="lbnote"></p></div>
+  <div class="panel"><h2 id="h_tl">Honest CV timeline</h2><div class="chart"><canvas id="tl" role="img" aria-label="Honest CV timeline"></canvas></div><p class="note" id="tlnote"></p></div>
+</div>
+<div class="grid">
+  <div class="panel"><h2 id="h_tk">Tickets by honest CV and similarity to v13</h2><div class="chart tall"><canvas id="tk" role="img" aria-label="Ticket map"></canvas></div></div>
+  <div class="panel"><h2 id="h_wv">Wave summaries</h2><div class="twrap"><table id="wv" aria-labelledby="h_wv"></table></div></div>
+</div>
+<div class="panel" style="margin-bottom:16px"><h2 id="h_top">Top experiments by honest CV</h2><div class="twrap"><table id="top" aria-labelledby="h_top"></table></div><p class="note" id="topnote"></p></div>
+
+<div id="stamp"></div>
+
+<script>
+const C={good:'#3fb950',bad:'#f85149',dim:'#8b949e',acc:'#58a6ff',gold:'#d29922',border:'#30363d',grid:'#21262d'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => typeof v === 'number' ? v : null;
+const isLeak = e => String(e.verdict || '').toUpperCase() === 'LEAK';
+const cleanName = n => String(n ?? '').replace(/\s*<--\s*CURRENT BEST\s*$/i, '');
+
+async function load(){
+  const r = await fetch('data.json?t='+Date.now());
+  if(!r.ok) throw new Error('data.json answered HTTP '+r.status);
+  const d = await r.json();
+  if(!d || typeof d !== 'object') throw new Error('data.json is not an object');
+  for(const k of ['headline','experiments','timeline','lb_draws','tickets','waves']){
+    if(!(k in d)) throw new Error('data.json has no '+k);
+  }
+  return d;
+}
+
+function cards(d){
+  const h=d.headline;
+  const counts={};
+  for(const e of d.experiments){ const v=e.verdict||'unlabelled'; counts[v]=(counts[v]||0)+1; }
+  const parts=['KEEP','drop','eval','report','LEAK'].filter(v=>counts[v]).map(v=>`${counts[v]} ${v==='KEEP'?'keep':v.toLowerCase()}`);
+  const other=Object.keys(counts).filter(v=>!['KEEP','drop','eval','report','LEAK'].includes(v));
+  if(other.length) parts.push(`${other.reduce((a,v)=>a+counts[v],0)} other`);
+  const list=[
+    ['Standing entry',h.standing_lb.toFixed(5),'good',`${h.standing_entry}, rank ${h.our_rank} of ${h.leaderboard_entries} on the public board`],
+    ['Honest CV peak',h.honest_peak.toFixed(5),'gold',`best staged blend ${h.honest_peak_ticket}, baseline ${h.honest_baseline.toFixed(5)}`],
+    ['Target and stretch',`${h.target_lb.toFixed(4)} / ${h.stretch_lb.toFixed(4)}`,'acc','public board targets, limited by draw variance'],
+    ['Judged experiments',String(d.experiments.length),'acc',parts.join(', ')],
+    ['Staged blends',String(d.tickets.length),'acc','ready to submit'],
+    ['Days to competition close',String(h.days_to_competition_close),'','counted from the snapshot, closes 20 November 2026'],
+    ['Days to final assignment',String(h.days_to_final_assignment),'','counted from the snapshot, due 28 November 2026'],
+  ];
+  $('cards').innerHTML=list.map(c=>`<div class="card"><div class="k">${esc(c[0])}</div><div class="v ${c[2]}">${esc(c[1])}</div><div class="s">${esc(c[3])}</div></div>`).join('');
+  const first=d.waves[0] ? d.waves[0].wave : '', last=d.waves[d.waves.length-1] ? d.waves[d.waves.length-1].wave : '';
+  $('subtitle').textContent=`Home Credit default risk campaign, scored by ROC-AUC. Snapshot generated ${h.generated_utc}, covering ${first} to ${last}. It does not update by itself.`;
+  // the snapshot predates the final lock. say so only while that is true of this data
+  $('snapnote').textContent = String(h.generated_utc).startsWith('2026-11-01')
+    ? 'The final lock at 0.77719 on 9 November 2026 came after this snapshot and is not in it, so the standing entry still reads the 1 November value.'
+    : '';
+  $('snapnote').hidden = !$('snapnote').textContent;
+}
+
+function bestByWave(d){
+  const best={};
+  for(const e of d.experiments){
+    if(isLeak(e) || num(e.honest)===null) continue;
+    if(!best[e.wave] || e.honest > best[e.wave].honest) best[e.wave]=e;
+  }
+  return best;
+}
+
+function tables(d){
+  const h=d.headline, best=bestByWave(d);
+  $('wv').innerHTML='<tr><th scope="col">Wave</th><th scope="col">Runs</th><th scope="col">Best honest CV</th><th scope="col">Best experiment</th></tr>'+
+    d.waves.map(w=>{const b=best[w.wave];
+      return `<tr><td class="mono">${esc(w.wave)}</td><td class="mono">${esc(w.n)}</td><td class="mono up">${b?b.honest.toFixed(5):''}</td><td>${b?esc(b.name):''}</td></tr>`;}).join('');
+
+  const shown=d.experiments.slice(0,25);
+  $('top').innerHTML='<tr><th scope="col">Wave</th><th scope="col">Experiment</th><th scope="col">Honest CV</th><th scope="col">Change vs baseline</th><th scope="col">Verdict</th><th scope="col">Note</th></tr>'+
+    shown.map(e=>{
+      const leak=isLeak(e), dh=typeof e.delta==='number'?e.delta:0;
+      const cls=leak?'':(dh>0.0001?'up':dh<-0.0001?'dn':'flat');
+      return `<tr class="${leak?'leak':''}"><td class="mono">${esc(e.wave)}</td><td>${esc(e.name)}</td><td class="mono">${num(e.honest)===null?'':e.honest.toFixed(5)}</td><td class="mono delta ${cls}">${dh>=0?'+':''}${dh.toFixed(5)}</td><td class="verdict">${esc(e.verdict)}</td><td>${esc(e.note)}</td></tr>`;
+    }).join('');
+
+  const above=d.experiments.filter(e=>!isLeak(e) && num(e.honest)!==null && e.honest>h.honest_peak);
+  const leaks=d.experiments.filter(isLeak).length;
+  let note=`Shows ${shown.length} of ${d.experiments.length} experiments, highest honest CV first.`;
+  if(leaks) note+=` Rows marked LEAK scored through target leakage and are left out of every best score.`;
+  if(above.length){
+    note+=` The ${above.length} rows above the headline peak of ${h.honest_peak.toFixed(5)}`;
+    note+=above.every(e=>/denoise|twin|stack|strength/i.test(e.name))
+      ? ' are twin-score denoising runs, kept in cross-validation but dropped after they did not transfer to the public leaderboard.'
+      : ' score higher than the best staged blend.';
+  }
+  $('topnote').textContent=note;
+  $('stamp').textContent=`Snapshot generated ${h.generated_utc}`;
+}
+
+function chartFallback(){
+  document.querySelectorAll('.chart').forEach(el=>{ el.innerHTML='<p class="note">This chart needs Chart.js from assets/chart.umd.min.js, which did not load.</p>'; });
+}
+
+function charts(d){
+  const h=d.headline;
+  Chart.defaults.color=C.dim;
+  Chart.defaults.borderColor=C.grid;
+  Chart.defaults.font.family="-apple-system,'Segoe UI',Roboto,sans-serif";
+  Chart.defaults.animation=false;
+  Chart.defaults.plugins.legend.position='bottom';
+  Chart.defaults.plugins.legend.labels.boxWidth=10;
+  Chart.defaults.plugins.legend.labels.boxHeight=10;
+  const tipName=(it,extra)=>{ const r=it.raw; return r && r.name ? `${extra(r)}` : ` ${it.parsed.y.toFixed(5)}`; };
+
+  // leaderboard draws, one bar per entry with its full name
+  const draws=d.lb_draws.filter(x=>typeof x.score==='number');
+  const isBest=x=>x.current_best===true || /CURRENT BEST/i.test(String(x.name));
+  const lo=Math.min(...draws.map(x=>x.score)), hi=Math.max(...draws.map(x=>x.score));
+  const pad=(hi-lo)*0.15 || 0.001;
+  const bestDraw=draws.find(isBest) || draws.reduce((a,b)=>b.score>a.score?b:a,draws[0]);
+  new Chart($('lb'),{type:'bar',
+    data:{labels:draws.map(x=>cleanName(x.name)),datasets:[{
+      data:draws.map(x=>x.score),
+      backgroundColor:draws.map(x=>isBest(x)?C.gold:(x.exact?C.acc:C.dim)),
+      borderColor:draws.map(x=>isBest(x)?C.gold:(x.exact?C.acc:C.dim)),
+      borderDash:draws.map(x=>x.exact?[]:[4,3]),
+      borderWidth:1}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,animation:false,layout:{padding:{top:6}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const x=draws[c.dataIndex];
+        return ` ${x.score.toFixed(5)} on the public board, ${x.date||'date not recorded'}${x.exact?'':', approximate'}${isBest(x)?', current best entry':''}`;}}}},
+      scales:{x:{min:lo-pad,max:hi+pad,title:{display:true,text:'Public leaderboard ROC-AUC'},grid:{color:C.grid}},
+        y:{grid:{display:false}}}}});
+  $('lb').setAttribute('aria-label',`Leaderboard draws. ${draws.length} entries score between ${lo.toFixed(5)} and ${hi.toFixed(5)}. The best is ${cleanName(bestDraw.name)} at ${bestDraw.score.toFixed(5)}.`);
+  $('lbnote').textContent=[draws.some(isBest)?'Amber marks the current best entry.':'', draws.some(x=>!x.exact)?'Grey bars are approximate scores and blue bars are exact ones.':''].join(' ').trim();
+
+  // honest CV timeline. wave and name live on every point, bounds follow the keep rows,
+  // and runs outside the band are counted in the note instead of being silently clipped
+  const t=d.timeline.filter(x=>typeof x.honest==='number');
+  const leaks=t.filter(isLeak);
+  const nonLeak=t.filter(x=>!isLeak(x));
+  const keeps=nonLeak.filter(x=>x.verdict==='KEEP');
+  const focus=keeps.map(x=>x.honest).concat([h.honest_baseline,h.honest_peak]);
+  const lo0=Math.min(...focus), hi0=Math.max(...focus,...nonLeak.map(x=>x.honest));
+  const tpad=(hi0-lo0)*0.15 || 0.0005;
+  const tlo=lo0-tpad, thi=hi0+tpad;
+  const inBand=x=>x.honest>=tlo && x.honest<=thi;
+  const drops=nonLeak.filter(x=>x.verdict!=='KEEP' && inBand(x));
+  const pt=x=>({x:x.i,y:x.honest,wave:x.wave,name:x.name,verdict:x.verdict});
+  new Chart($('tl'),{type:'scatter',data:{datasets:[
+    {label:'Drop, eval or report',data:drops.map(pt),backgroundColor:C.dim,pointRadius:2.5},
+    {label:'Keep',data:keeps.map(pt),backgroundColor:C.good,pointRadius:4},
+    {label:`Baseline ${h.honest_baseline.toFixed(5)}`,data:[{x:0,y:h.honest_baseline},{x:t.length,y:h.honest_baseline}],type:'line',borderColor:C.bad,borderDash:[6,4],pointRadius:0},
+    {label:`Peak ${h.honest_peak.toFixed(5)}`,data:[{x:0,y:h.honest_peak},{x:t.length,y:h.honest_peak}],type:'line',borderColor:C.gold,borderDash:[2,3],pointRadius:0}]},
+    options:{maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:true},tooltip:{callbacks:{
+        title:items=>{const r=items[0].raw;return r && r.name ? `${r.wave} ${r.name}` : items[0].label;},
+        label:it=>tipName(it,r=>` honest CV ${r.y.toFixed(5)}, ${r.verdict}`)}}},
+      scales:{y:{min:tlo,max:thi,title:{display:true,text:'Honest CV ROC-AUC'},ticks:{callback:v=>v.toFixed(4)},grid:{color:C.grid}},
+        x:{title:{display:true,text:'Experiment, in run order'},grid:{color:C.grid}}}}});
+  const below=nonLeak.filter(x=>x.honest<tlo).length, above=nonLeak.filter(x=>x.honest>thi).length;
+  const outside=[];
+  if(below) outside.push(`${below} runs below ${tlo.toFixed(5)}`);
+  if(above) outside.push(`${above} runs above ${thi.toFixed(5)}`);
+  if(leaks.length) outside.push(leaks.length===1
+    ? `the quarantined leak run at ${leaks[0].honest.toFixed(5)}`
+    : `${leaks.length} quarantined leak runs at ${leaks.map(x=>x.honest.toFixed(5)).join(', ')}`);
+  $('tlnote').textContent=`${keeps.length} keep runs, all inside the band from ${tlo.toFixed(5)} to ${thi.toFixed(5)}` +
+    (outside.length ? `. ${outside.join(' and ')} fall outside this axis.` : '.');
+  $('tl').setAttribute('aria-label',`Honest CV by experiment in run order. ${keeps.length} keep runs between ${Math.min(...keeps.map(x=>x.honest)).toFixed(5)} and ${Math.max(...keeps.map(x=>x.honest)).toFixed(5)}, against a baseline of ${h.honest_baseline.toFixed(5)}. ${outside.join(' and ')} fall outside the drawn band.`);
+
+  // tickets, honest CV against rank correlation with the standing entry
+  const tk=d.tickets.filter(x=>typeof x.sp_v13==='number' && typeof x.honest==='number');
+  const xs=tk.map(x=>x.sp_v13), ys=tk.map(x=>x.honest);
+  const xpad=(Math.max(...xs)-Math.min(...xs))*0.1 || 0.00001, ypad=(Math.max(...ys)-Math.min(...ys))*0.5 || 0.00005;
+  const xmin=Math.min(...xs)-xpad, xmax=Math.max(...xs)+xpad;
+  new Chart($('tk'),{type:'scatter',data:{datasets:[
+    {label:'Staged blends',data:tk.map(x=>({x:x.sp_v13,y:x.honest,name:x.name,shipped:!!x.shipped})),backgroundColor:C.acc,pointRadius:5},
+    {label:`Peak ${h.honest_peak.toFixed(5)}`,data:[{x:xmin,y:h.honest_peak},{x:xmax,y:h.honest_peak}],type:'line',borderColor:C.gold,borderDash:[2,3],pointRadius:0}]},
+    options:{maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:true},tooltip:{callbacks:{
+        title:items=>{const r=items[0].raw;return r && r.name ? r.name : items[0].label;},
+        label:it=>tipName(it,r=>` honest CV ${r.y.toFixed(5)}, Spearman ${r.x.toFixed(5)} with v13${r.shipped?', shipped':''}`)}}},
+      scales:{x:{min:xmin,max:xmax,title:{display:true,text:'Spearman correlation with the v13 entry'},ticks:{callback:v=>v.toFixed(5)},grid:{color:C.grid}},
+        y:{min:Math.min(...ys)-ypad,max:Math.max(...ys)+ypad,title:{display:true,text:'Honest CV ROC-AUC'},ticks:{callback:v=>v.toFixed(5)},grid:{color:C.grid}}}}});
+  $('tk').setAttribute('aria-label',`Tickets by honest CV against rank correlation with v13. ${tk.length} staged blends between ${Math.min(...ys).toFixed(5)} and ${Math.max(...ys).toFixed(5)} honest CV.`);
+}
+
+async function boot(){
+  const st=$('state');
+  st.hidden=false; st.className='state'; st.textContent='Loading the development log';
+  let d;
+  try { d=await load(); }
+  catch(err){
+    st.className='state err';
+    st.innerHTML=`<p>The log could not be loaded, ${esc(err && err.message ? err.message : err)}. This page needs data.json.</p><button type="button" id="retry">Try again</button>`;
+    $('retry').addEventListener('click',boot);
+    return;
+  }
+  st.hidden=true; st.textContent='';
+  cards(d); tables(d);
+  if(typeof Chart==='undefined') chartFallback(); else charts(d);
+}
+boot();
+</script>
+</body>
+</html>

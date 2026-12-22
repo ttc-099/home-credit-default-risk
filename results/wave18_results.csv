@@ -1,0 +1,4 @@
+name,solo_auc,honest,delta,verdict,note,mins
+tabpfn_member,0.73888,0.7733,1e-05,drop,foundation model as blend member,0.8
+tabpfn_feat,0.76984,0.77329,-0.0,drop,TabPFN OOF probs as LGBM feature,3.8
+megapool,,0.77325,-4e-05,drop,"13 cache + 2 new-family members, multistart 5-fold",16.4

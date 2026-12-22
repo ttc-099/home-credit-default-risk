@@ -1,0 +1,5 @@
+name,solo_auc,honest,delta,verdict,note,mins
+hunger,0.76999,0.7733,1e-05,drop,recency-weighted bureau inquiries,3.4
+plausibility,0.76999,0.77329,-0.0,drop,income vs occ-edu norm + EXT disagreement,6.4
+burden,0.76997,0.77329,0.0,drop,disposable per head + stress ratios,9.3
+overborrow,0.77036,0.77328,-1e-05,drop,credit vs goods price behavior,3.5

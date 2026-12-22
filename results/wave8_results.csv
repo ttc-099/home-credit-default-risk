@@ -1,0 +1,10 @@
+name,honest,delta,verdict,note,mins
+denoise_members_base,0.77447,0.00118,KEEP,all 13 members twin-denoised (base) then gated,2.1
+stacked_base,0.77447,0.00118,KEEP,denoised members -> blend -> blend-level denoise,3.2
+denoise_members_phone,0.77401,0.00072,KEEP,all 13 members twin-denoised (phone) then gated,4.2
+stacked_phone,0.774,0.00071,KEEP,denoised members -> blend -> blend-level denoise,5.3
+union_blend,0.77408,0.00079,KEEP,component mean over base+phone union graph,6.4
+seq_base_phone,0.77408,0.00079,KEEP,base pass then phone pass,6.4
+seq_phone_base,0.77408,0.00079,KEEP,phone pass then base pass,6.4
+strength_0.75,0.77414,0.00085,KEEP,blend-level base key strength 0.75,6.4
+strength_1.25,0.77383,0.00054,KEEP,blend-level base key strength 1.25,6.4

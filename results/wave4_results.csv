@@ -1,0 +1,3 @@
+name,solo_auc,honest,delta,verdict,note,mins
+digit_fraud,0.77017,0.77329,-0.0,drop,rounding/heaping flags (shape-fixed),3.4
+mlp_member,0.76088,0.7733,1e-05,drop,torch mlp with embeddings (int8 overflow fixed),4.8
